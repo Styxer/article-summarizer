@@ -8,8 +8,7 @@ export default async function Home() {
   const { data, error } = await supabase()
     .from("summaries")
     .select("*")
-    .order("created_at", { ascending: false })
-    .limit(100);
+    .order("created_at", { ascending: false });
 
   const summaries = (data ?? []) as Summary[];
 
