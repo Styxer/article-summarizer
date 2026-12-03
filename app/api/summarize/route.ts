@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const MODEL = process.env.SUMMARY_MODEL ?? "anthropic/claude-haiku-5.5";
+const MODEL = process.env.SUMMARY_MODEL ?? "google/gemini-2.5-flash-lite";
 
 export async function POST(req: Request) {
   try {

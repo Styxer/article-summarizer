@@ -9,7 +9,7 @@ Paste a URL → the server fetches the page, an LLM summarizes it, and the resul
 | Piece | What it does |
 |---|---|
 | Next.js 16 (App Router) on Vercel | UI + a server route handler (`POST /api/summarize`) |
-| Vercel AI Gateway → `anthropic/claude-haiku-5.5` | The summarization call, made with the AI SDK (`generateText`) |
+| Vercel AI Gateway → `google/gemini-2.5-flash-lite` | The summarization call, made with the AI SDK (`generateText`). The model is an env var (`SUMMARY_MODEL`), so swapping providers is a config change. |
 | Supabase Postgres | `public.summaries` table, RLS on |
 
 ## Architecture
@@ -23,7 +23,7 @@ SummarizeForm (client) ──POST /api/summarize {url}                          
                            1. validate URL + SSRF guard (DNS → no private IPs)
                            2. fetch page (10s timeout, 2 MB cap) ─────────► the article's site
                            3. strip HTML → text (≤40k chars)
-                           4. generateText() via AI Gateway ──────────────► Claude (Haiku)
+                           4. generateText() via AI Gateway ──────────────► Gemini 2.5 Flash Lite
                            5. insert {url, title, summary, model} ─────────┘
                         ◄── 201 + row  → router.refresh() re-renders the list
 ```
@@ -37,7 +37,7 @@ SummarizeForm (client) ──POST /api/summarize {url}                          
 Everything was provisioned through MCP servers from a Claude session, with no dashboard clicking:
 
 - **Supabase MCP:** `create_project` (eu-central-1) → `apply_migration` (table, check constraints, index, RLS policies) → `get_project_url` / `get_publishable_keys` for the env vars.
-- **Vercel MCP:** `list_ai_gateway_models` to pick the model → `create_project` with env vars and public access → `create_deployment` (source uploaded directly) → `get_deployment` / `get_runtime_logs` to watch the build and debug the first request.
+- **Vercel MCP:** `list_ai_gateway_models` to pick the model (free-tier eligible) → `create_project` with env vars and public access → `create_deployment` (source uploaded directly) → `get_deployment` / `get_runtime_logs` to watch the build and debug the first request.
 
 Schema: [`supabase/migrations/0001_create_summaries.sql`](supabase/migrations/0001_create_summaries.sql)
 
