@@ -37,7 +37,7 @@ SummarizeForm (client) ──POST /api/summarize {url}                          
 Everything was provisioned through MCP servers from a Claude session, with no dashboard clicking:
 
 - **Supabase MCP:** `create_project` (eu-central-1) → `apply_migration` (table, check constraints, index, RLS policies) → `get_project_url` / `get_publishable_keys` for the env vars.
-- **Vercel MCP:** `list_ai_gateway_models` to pick the model → `create_project` with env vars and public access → `create_deployment` → `list_deployment_events` to read the build logs → `create_git_project` to link this repo so pushes redeploy.
+- **Vercel MCP:** `list_ai_gateway_models` to pick the model → `create_project` with env vars and public access → `create_deployment` (source uploaded directly) → `get_deployment` / `get_runtime_logs` to watch the build and debug the first request.
 
 Schema: [`supabase/migrations/0001_create_summaries.sql`](supabase/migrations/0001_create_summaries.sql)
 
@@ -46,7 +46,7 @@ Schema: [`supabase/migrations/0001_create_summaries.sql`](supabase/migrations/00
 - **Go async:** the request currently holds a function open for fetch + LLM (~5–15 s). At scale I'd write a `pending` row, push a job to a queue (Supabase Queues / Vercel Queues), and have workers fill in the summary, with the UI polling or subscribing via Supabase Realtime.
 - **Cache by URL:** normalize the URL and add a unique index, so repeat URLs return the stored summary with no fetch and no LLM cost.
 - **Protect the endpoint:** rate-limit per IP (Upstash/Vercel WAF), add BotID, and set an AI Gateway budget. Right now anyone can spend tokens.
-- **DB:** paginate the list (cursor on `created_at`) instead of `limit 100`, use the Supavisor pooler for connection limits, and co-locate the function region with the DB (fra1 ↔ eu-central-1).
+- **DB:** paginate the list (cursor on `created_at`) instead of `limit 100`, and use the Supavisor pooler for connection limits. (Function and DB are already co-located: fra1 ↔ eu-central-1.)
 - **Writes:** move inserts to a service-role key or a `security definer` RPC so the public key becomes read-only.
 - **Observability:** structured logs + PostHog events for each step (fetch failed / LLM latency / tokens) to see where it breaks and what it costs.
 
